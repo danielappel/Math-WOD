@@ -2740,6 +2740,31 @@
         ]);
       }
       if (secId === '7.2') {
+        if (diff === 'Hard') {
+          const a = randInt(2, 5);
+          const b = randInt(2, 5);
+          const p = randNonZero(-6, 6);
+          const q = randNonZero(-6, 6);
+          const coeffX2 = a * b;
+          const coeffX = a * q + b * p;
+          const constant = p * q;
+          const ans = formatQuadratic(coeffX2, coeffX, constant);
+          const { choices, correctIndex } = buildChoices(
+            ans,
+            [
+              formatQuadratic(coeffX2, a * p + b * q, constant),
+              formatQuadratic(a + b, coeffX, constant),
+              formatQuadratic(coeffX2, coeffX, -constant)
+            ],
+            k => formatQuadratic(coeffX2, coeffX, constant + k)
+          );
+          return {
+            prompt: `Multiply the binomials:\n\n(${a}x ${formatSigned(p)})(${b}x ${formatSigned(q)})`,
+            choices,
+            correctIndex,
+            explanation: `Using FOIL: ${a * b}x^2 ${formatSigned(a * q)}x ${formatSigned(b * p)}x ${formatSigned(p * q)} = ${ans}.`
+          };
+        }
         const p = randNonZero(-6, 6);
         const q = randNonZero(-6, 6);
         const ans = formatQuadratic(1, p + q, p * q);
@@ -3988,8 +4013,12 @@
       const points = Math.max(1, parseFloat(dom.pointsPerQ.value) || 1);
       const ident = assessmentIdent || ('g' + Date.now().toString(16));
 
-      const itemsXml = state.questions.map((q, idx) => {
-        const itemIdent = `g${idx + 1}_${q.uid}`;
+      // Reverse the question order in QTI XML so Canvas LMS imports Q1 first
+      const qtiOrderedQuestions = [...state.questions].reverse();
+
+      const itemsXml = qtiOrderedQuestions.map((q, idx) => {
+        const originalNum = state.questions.length - idx;
+        const itemIdent = `g${originalNum}_${q.uid}`;
         const responseIdent = 'response1';
         const rawChoices = Array.isArray(q.choices) && q.choices.length > 0
           ? q.choices
@@ -4012,7 +4041,7 @@
         }).join('');
 
         return `
-    <item ident="${itemIdent}" title="Question ${idx + 1}">
+    <item ident="${itemIdent}" title="Question ${originalNum}">
       <itemmetadata>
         <qtimetadata>
           <qtimetadatafield>
@@ -4056,10 +4085,10 @@
           <conditionvar>
             <other/>
           </conditionvar>
-          <displayfeedback feedbacktype="Response" linkrefid="general_fb_${idx + 1}"/>
+          <displayfeedback feedbacktype="Response" linkrefid="general_fb_${originalNum}"/>
         </respcondition>
       </resprocessing>
-      <itemfeedback ident="general_fb_${idx + 1}">
+      <itemfeedback ident="general_fb_${originalNum}">
         <flow_mat>
           <material>
             <mattext texttype="text/html">${escapeXml(feedbackHtml)}</mattext>
